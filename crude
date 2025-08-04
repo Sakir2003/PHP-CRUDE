@@ -1,0 +1,287 @@
+<!-- index.php -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Insert Form</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        button {
+            border-radius: 20px;
+            border: none;
+            background-color: crimson;
+            color: white;
+            margin-bottom: 20px;
+            padding: 10px 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row mt-5">
+            <div class="col-sm-4"></div>
+            <div class="col-sm-4 bg-warning p-4 rounded">
+                <h2 class="text-center mb-3">Registration Form</h2>
+             
+                <form action="insert.php" method="post" enctype="multipart/form-data">
+                       <!-- <label for="">id</label>
+                       <input type="hidden" name="id" id=""class="form-control"required> -->
+                    <label>Name</label>
+                    <input type="text" name="name" class="form-control" required>
+
+                    <label>Email</label>
+                    <input type="email" name="email" class="form-control" required>
+
+                    <label>Password</label>
+                    <input type="password" name="password" class="form-control" required>
+
+                    <label>Image</label>
+                    <input type="file" name="image" class="form-control" required>
+
+                    <label>Course</label><br>
+                    <input type="checkbox" name="course[]" value="php"> PHP
+                    <input type="checkbox" name="course[]" value="python"> Python
+                    <input type="checkbox" name="course[]" value="programming C++"> C++<br><br>
+
+                    <label>Gender</label><br>
+                    <input type="radio" name="gender" value="male"> Male
+                    <input type="radio" name="gender" value="female"> Female<br><br>
+
+                    <button type="submit" name="btn">Submit</button>
+                </form>
+            </div>
+            <div class="col-sm-4"></div>
+        </div>
+    </div>
+</body>
+</html>
+<!-connection code-->
+                        <?php
+
+$conn = mysqli_connect("localhost","root","","college");
+
+// if($conn){
+// //     echo "Connected to database";
+//    echo"<script> alert('Connected to database');</script>";
+// }
+// else{
+//     // echo "Not connected to database";
+//     echo"<script> alert('Not connected to database');</script>";
+// }
+?>
+ <!-data insert code----> 
+
+  <?php
+include("connection.php");
+
+if (isset($_POST["btn"])) {
+    $name = $_POST["name"];
+    $email = $_POST["email"];
+    $password = $_POST["password"];
+    $course = $_POST["course"];
+    $course_str = implode(",", $course);
+    $gender = $_POST["gender"];
+
+    // Image upload
+    $image = str_replace(" ", "_", $_FILES["image"]["name"]);
+    $tmp_name = $_FILES["image"]["tmp_name"];
+
+    // Make sure the 'upload' folder exists
+    $upload_dir = __DIR__ . "/upload/";
+    if (!is_dir($upload_dir)) {
+        mkdir($upload_dir, 0777, true);
+    }
+
+    $upload_path = $upload_dir . $image;
+
+    if (move_uploaded_file($tmp_name, $upload_path)) {
+    //     echo " Image uploaded successfully.<br>";
+    // } else {
+    //     echo " Failed to upload image. Check folder permission.<br>";
+    //     exit;
+    }
+
+    // Save data into database
+    $sql = "INSERT INTO form (name, email, password, image, course, gender) 
+            VALUES ('$name', '$email', '$password', '$image', '$course_str', '$gender')";
+
+    $result = mysqli_query($conn, $sql);
+
+    if ($result) {
+        echo " Data inserted successfully";
+    } else {
+        echo " Error: " . mysqli_error($conn);
+    }
+}
+?>
+<!-data show code----->     
+   <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Data Table</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+        td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+        }
+        tr:hover {
+            background-color: #880707ff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<?php
+include("connection.php");
+
+$sql = "SELECT * FROM form";
+$result = mysqli_query($conn, $sql);
+
+if (mysqli_num_rows($result) > 0) {
+    echo "<table>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Password</th>
+                <th>Image</th>
+                <th>Course</th>
+                <th>Gender</th>
+                <th>Edit</th>
+                <th>Delete</th>
+            </tr>";
+
+    while ($row = mysqli_fetch_assoc($result)) {
+        echo "<tr>
+                <td>" . $row['id'] . "</td>
+                <td>" . $row['name'] . "</td>
+                <td>" . $row['email'] . "</td>
+                <td>" . $row['password'] . "</td>
+                <td><img src='upload/". $row['image']."' alt='No image'></td>
+                <td>" . $row['course'] . "</td>
+                <td>" . $row['gender'] . "</td>
+                <td><a href='eddit.php?id=" . $row['id'] . "'>Eddit</a></td>
+                <td><a href='delete.php?id=" . $row['id'] . "'>Delete</a></td>
+               
+              </tr>";
+    }
+
+    echo "</table>";
+} else {
+    echo "No records found";
+}
+?>
+
+</body>
+</html>
+<!--eddit code---->
+<?php
+include("connection.php");
+
+$id = $_GET['id']; // Get record ID from URL
+$query = "SELECT * FROM form WHERE id = $id";
+$result = mysqli_query($conn, $query);
+$data = mysqli_fetch_assoc($result);
+
+// Split course string to array
+$course_array = explode(",", $data['course']);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Form</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+    <div class="row mt-5">
+        <div class="col-sm-4"></div>
+        <div class="col-sm-4 bg-warning p-4 rounded">
+            <h2 class="text-center mb-3">Edit Form</h2>
+            <form action="eddit.php" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="id" value="<?= $data['id'] ?>">
+
+                <label>Name</label>
+                <input type="text" name="name" class="form-control" value="<?= $data['name'] ?>" required>
+
+                <label>Email</label>
+                <input type="email" name="email" class="form-control" value="<?= $data['email'] ?>" required>
+
+                <label>Password</label>
+                <input type="password" name="password" class="form-control" value="<?= $data['password'] ?>" required>
+
+                <label>Image (Leave blank to keep old)</label>
+                <input type="file" name="image" class="form-control">
+
+                <label>Course</label><br>
+                <input type="checkbox" name="course[]" value="php" <?= in_array("php", $course_array) ? "checked" : "" ?>> PHP
+                <input type="checkbox" name="course[]" value="python" <?= in_array("python", $course_array) ? "checked" : "" ?>> Python
+                <input type="checkbox" name="course[]" value="programming C++" <?= in_array("programming C++", $course_array) ? "checked" : "" ?>> C++<br><br>
+
+                <label>Gender</label><br>
+                <input type="radio" name="gender" value="male" <?= $data['gender'] == "male" ? "checked" : "" ?>> Male
+                <input type="radio" name="gender" value="female" <?= $data['gender'] == "female" ? "checked" : "" ?>> Female<br><br>
+
+                <button type="submit" name="update">Update</button>
+            </form>
+        </div>
+        <div class="col-sm-4"></div>
+    </div>
+</div>
+</body>
+</html>
+<!--delete code----->   
+  <?php
+include("connection.php");
+
+if (isset($_GET['id'])) {
+    $id = $_GET['id'];
+
+    // Step 1: Get image name to delete from folder
+    $select = "SELECT image FROM form WHERE id = $id";
+    $query = mysqli_query($conn, $select);
+    $row = mysqli_fetch_assoc($query);
+    $image = $row['image'];
+
+    // Step 2: Delete image from folder
+    $image_path = __DIR__ . "/upload/" . $image;
+    if (file_exists($image_path)) {
+        unlink($image_path);  // deletes image file
+    }
+
+    // Step 3: Delete record from database
+    $delete = "DELETE FROM form WHERE id = $id";
+    $result = mysqli_query($conn, $delete);
+
+    if ($result) {
+        echo "<script>alert(' Record deleted successfully'); window.location.href='show.php';</script>";
+    } else {
+        echo "<script>alert(' Error deleting record'); window.location.href='show.php';</script>";
+    }
+} else {
+    echo "<script>alert(' No ID provided'); window.location.href='show.php';</script>";
+}
+?>
+                                                                            
+                                                                              
+                          
+                        
